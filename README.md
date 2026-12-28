@@ -69,3 +69,5 @@ npm test
 
 - Automated unit tests (`npm test`) cover parsing, CIN/LLPIN validation, edge cases, 1,200-line speed in Node, duplicate counting, and CSV formula neutralization.
 - Not verified by automated tests: visual layout in browsers (beyond manual checks), clipboard permissions, Excel/Sheets import of downloaded CSVs, or screen-reader navigation.
+
+Live site: https://charish68.github.io/cin-checker/
