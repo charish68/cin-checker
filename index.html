@@ -14,8 +14,8 @@
         <div class="brand">
           <svg
             class="brand-mark"
-            width="32"
-            height="32"
+            width="28"
+            height="28"
             viewBox="0 0 32 32"
             fill="none"
             aria-hidden="true"
@@ -29,37 +29,19 @@
               stroke-linejoin="round"
             />
           </svg>
-          <div>
-            <h1 class="site-title">CIN &amp; LLPIN Format Checker</h1>
-            <p class="site-subtitle">
-              Check Indian Company Identification Numbers &amp; LLPINs in bulk
-            </p>
-          </div>
+          <h1 class="site-title">CIN &amp; LLPIN Format Checker</h1>
         </div>
-        <span class="privacy-pill">
-          <span aria-hidden="true">&#128274;</span> Runs 100% in your browser
-        </span>
+        <span class="privacy-note">Runs privately in your browser</span>
       </div>
     </header>
 
     <main id="main-content" class="container main-content">
-      <section class="honesty-banner" aria-label="Important limitation">
-        <span class="honesty-icon" aria-hidden="true">&#9432;</span>
-        <p>
-          <strong>Format check only:</strong> This tool checks structure, codes,
-          and year. It <strong>cannot</strong> tell whether a company or LLP
-          actually exists or is active on MCA. Pasted data never leaves your
-          device.
-        </p>
-      </section>
-
       <section class="panel input-panel" aria-labelledby="input-heading">
-        <div class="panel-head">
-          <h2 id="input-heading">Paste CINs or LLPINs</h2>
-          <span class="input-hint">
-            One per line, or paste from Excel (commas &amp; tabs supported)
-          </span>
-        </div>
+        <h2 id="input-heading" class="sr-only">Paste CINs or LLPINs</h2>
+        <p class="lead-line">
+          Paste company CINs (21 characters) or LLPINs (like
+          <code>AAA-1234</code>), one per line.
+        </p>
 
         <label class="sr-only" for="numbers-input">
           CINs and LLPINs to check
@@ -67,7 +49,7 @@
         <textarea
           id="numbers-input"
           class="numbers-input"
-          rows="7"
+          rows="6"
           spellcheck="false"
           autocomplete="off"
           placeholder="L01631KA2010PTC096843&#10;U72900MH2020PTC123456&#10;AAA-1234"
@@ -77,29 +59,28 @@
           <button id="check-btn" type="button" class="btn btn-primary">
             Check numbers
           </button>
-          <button id="example-btn" type="button" class="btn btn-secondary">
+          <button id="example-btn" type="button" class="btn btn-link">
             Try an example
           </button>
-          <button id="clear-btn" type="button" class="btn btn-ghost">
+          <button id="clear-btn" type="button" class="btn btn-link">
             Clear
           </button>
         </div>
 
-        <p id="input-message" class="input-message" role="status" aria-live="polite"></p>
-        <p class="scope-note">
-          What this covers: standard Indian company CINs (21 characters) and
-          domestic LLPINs (like <code>AAA-1234</code>). It does not check
-          foreign LLP numbers or rare <code>NTC</code> company codes. A few
-          uncommon codes (<code>AN</code>, <code>FLC</code>, <code>GAP</code>,
-          <code>GAT</code>, <code>ULL</code>, <code>ULT</code>) are shown with
-          a reminder to double-check them on the MCA portal.
+        <p class="format-disclaimer">
+          <strong>Format check only</strong> — cannot confirm whether a company
+          or LLP actually exists on MCA. Commas and tabs from Excel are
+          supported.
         </p>
+
+        <p id="input-message" class="input-message" role="status" aria-live="polite"></p>
       </section>
 
       <section
         id="results-section"
         class="results-section"
         aria-labelledby="results-heading"
+        tabindex="-1"
         hidden
       >
         <div class="panel summary-panel">
@@ -157,6 +138,17 @@
               <span class="summary-label">&#8855; Duplicates</span>
             </button>
           </div>
+
+          <div id="problems-callout" class="problems-callout" hidden>
+            <p id="problems-text"></p>
+            <button
+              id="jump-invalid-btn"
+              type="button"
+              class="btn btn-secondary btn-sm"
+            >
+              Show problems only
+            </button>
+          </div>
         </div>
 
         <div class="toolbar">
@@ -198,14 +190,54 @@
 
         <!-- Mobile Stacked Cards -->
         <div class="cards-list" id="results-cards"></div>
+
+        <div class="pagination-bar" id="pagination-bar" hidden>
+          <p class="pagination-text" id="pagination-text"></p>
+          <button
+            id="show-more-btn"
+            type="button"
+            class="btn btn-secondary btn-sm"
+          >
+            Show 100 more
+          </button>
+        </div>
       </section>
+
+      <details class="panel about-panel">
+        <summary class="about-summary">About these results</summary>
+        <div class="about-body">
+          <p>
+            <strong>Format check only:</strong> This tool checks structure,
+            character types, year range (1850 to the current year), and known
+            state/type codes. It cannot check whether a company or LLP exists,
+            is active, or has been struck off on MCA.
+          </p>
+          <p>
+            <strong>What is not included:</strong> Foreign LLP numbers
+            (<code>FLLPIN</code>) and rare <code>NTC</code> company type codes
+            are not covered. The 5-digit industry code (NIC) is checked as
+            digits only.
+          </p>
+          <p>
+            <strong>Unconfirmed codes:</strong> A few uncommon codes listed in
+            reference guides (<code>AN</code>, <code>FLC</code>,
+            <code>GAP</code>, <code>GAT</code>, <code>ULL</code>,
+            <code>ULT</code>) are kept with a reminder to double-check them on
+            MCA because they were not confirmed with a real CIN.
+          </p>
+          <p>
+            <strong>Privacy:</strong> All checks run locally in your browser.
+            Nothing you paste is sent anywhere.
+          </p>
+        </div>
+      </details>
     </main>
 
     <footer class="site-footer">
       <div class="container">
         <p>
-          Checks CIN (21 characters) and LLPIN (<code>AAA-1234</code>) format
-          only. Always verify legal existence on the official MCA portal.
+          Always confirm legal existence and current status on the official MCA
+          portal.
         </p>
       </div>
     </footer>

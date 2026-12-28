@@ -10,10 +10,13 @@ const EXAMPLE_INPUT = [
   "AAB1234",
   "U72900ZZ2022PTC123456",
   "UO1631KA2O1OPTC09684O",
+  "L17110 MH1973PLC019786",
   "XO29001A2099P2C12345O",
+  "=1+1",
   "L01631KA2010PTC096843",
 ].join("\n");
 
+const PAGE_SIZE = 100;
 const MAX_DISPLAY_CHARS = 80;
 
 const textarea = document.getElementById("numbers-input");
@@ -23,11 +26,19 @@ const clearBtn = document.getElementById("clear-btn");
 const inputMessage = document.getElementById("input-message");
 
 const resultsSection = document.getElementById("results-section");
+const problemsCallout = document.getElementById("problems-callout");
+const problemsText = document.getElementById("problems-text");
+const jumpInvalidBtn = document.getElementById("jump-invalid-btn");
+
 const filterStatus = document.getElementById("filter-status");
 const resultsEmpty = document.getElementById("results-empty");
 const tableWrap = document.getElementById("table-wrap");
 const tbody = document.getElementById("results-tbody");
 const cardsContainer = document.getElementById("results-cards");
+
+const paginationBar = document.getElementById("pagination-bar");
+const paginationText = document.getElementById("pagination-text");
+const showMoreBtn = document.getElementById("show-more-btn");
 
 const countTotal = document.getElementById("count-total");
 const countOk = document.getElementById("count-ok");
@@ -41,6 +52,11 @@ const csvBtn = document.getElementById("csv-btn");
 
 let lastResult = { entries: [], summary: null };
 let activeFilter = "all";
+let visibleLimit = PAGE_SIZE;
+
+function fmt(n) {
+  return Number(n).toLocaleString("en-IN");
+}
 
 function formatPreview(raw) {
   const str = String(raw ?? "");
@@ -48,7 +64,7 @@ function formatPreview(raw) {
     return { text: str, truncated: false };
   }
   return {
-    text: `${str.slice(0, MAX_DISPLAY_CHARS)}… (${str.length} chars)`,
+    text: `${str.slice(0, MAX_DISPLAY_CHARS)}… (${fmt(str.length)} chars)`,
     truncated: true,
   };
 }
@@ -90,7 +106,8 @@ function createDetailsFragment(entry) {
     }
     for (const note of entry.notes) {
       const li = document.createElement("li");
-      li.className = "detail-note";
+      li.className =
+        entry.status === STATUS.CHECK_THIS ? "detail-check" : "detail-note";
       li.textContent = note;
       ul.appendChild(li);
     }
@@ -103,15 +120,15 @@ function createDetailsFragment(entry) {
   }
 
   if (entry.suggestion) {
-    const p = document.createElement("div");
-    p.className = "suggestion-line";
+    const div = document.createElement("div");
+    div.className = "suggestion-line";
     const label = document.createElement("strong");
     label.textContent = "Suggested fix: ";
     const code = document.createElement("code");
     code.textContent = entry.suggestion;
-    p.appendChild(label);
-    p.appendChild(code);
-    frag.appendChild(p);
+    div.appendChild(label);
+    div.appendChild(code);
+    frag.appendChild(div);
   }
 
   return frag;
@@ -148,6 +165,11 @@ function getFilteredEntries() {
   if (activeFilter === "duplicates") {
     return lastResult.entries.filter((e) => e.isDuplicate);
   }
+  if (activeFilter === "problems") {
+    return lastResult.entries.filter(
+      (e) => e.status === STATUS.INVALID || e.status === STATUS.CHECK_THIS
+    );
+  }
   return lastResult.entries.filter((e) => e.status === activeFilter);
 }
 
@@ -159,11 +181,21 @@ function renderResults() {
   }
 
   resultsSection.hidden = false;
-  countTotal.textContent = String(summary.total);
-  countOk.textContent = String(summary.formatOk);
-  countCheck.textContent = String(summary.checkThis);
-  countInvalid.textContent = String(summary.invalid);
-  countDuplicates.textContent = String(summary.duplicates);
+  countTotal.textContent = fmt(summary.total);
+  countOk.textContent = fmt(summary.formatOk);
+  countCheck.textContent = fmt(summary.checkThis);
+  countInvalid.textContent = fmt(summary.invalid);
+  countDuplicates.textContent = fmt(summary.duplicates);
+
+  const problemCount = summary.invalid + summary.checkThis;
+  if (problemCount > 0 && activeFilter === "all") {
+    problemsCallout.hidden = false;
+    problemsText.textContent = `${fmt(summary.invalid)} invalid and ${fmt(
+      summary.checkThis
+    )} to check out of ${fmt(summary.total)} entries.`;
+  } else {
+    problemsCallout.hidden = true;
+  }
 
   for (const btn of summaryButtons) {
     const isActive = btn.dataset.filter === activeFilter;
@@ -172,13 +204,19 @@ function renderResults() {
   }
 
   const filtered = getFilteredEntries();
+  const shown = filtered.slice(0, visibleLimit);
   const filterLabel =
     activeFilter === "all"
       ? "all entries"
       : activeFilter === "duplicates"
       ? "duplicates"
+      : activeFilter === "problems"
+      ? "problems (Invalid & Check this)"
       : activeFilter;
-  filterStatus.textContent = `Showing ${filtered.length} of ${summary.total} (${filterLabel})`;
+
+  filterStatus.textContent = `Showing ${fmt(shown.length)} of ${fmt(
+    filtered.length
+  )} (${filterLabel})`;
 
   tbody.textContent = "";
   cardsContainer.textContent = "";
@@ -187,6 +225,7 @@ function renderResults() {
     resultsEmpty.hidden = false;
     tableWrap.style.display = "none";
     cardsContainer.style.display = "none";
+    paginationBar.hidden = true;
     return;
   }
 
@@ -197,15 +236,17 @@ function renderResults() {
   const tableFrag = document.createDocumentFragment();
   const cardsFrag = document.createDocumentFragment();
 
-  for (const entry of filtered) {
+  for (const entry of shown) {
     const preview = formatPreview(entry.raw);
     const stateText = formatState(entry.fields);
     const typeText = formatType(entry.fields);
+    const invalidWithDecoded =
+      entry.status === STATUS.INVALID && hasDecodedFields(entry.fields);
 
     // Table row (laptop/desktop)
     const tr = document.createElement("tr");
-    const invalidWithDecoded =
-      entry.status === STATUS.INVALID && hasDecodedFields(entry.fields);
+    if (entry.status === STATUS.INVALID) tr.className = "row-invalid";
+    else if (entry.status === STATUS.CHECK_THIS) tr.className = "row-check";
 
     const tdLine = document.createElement("td");
     tdLine.textContent = String(entry.line);
@@ -257,7 +298,7 @@ function renderResults() {
 
     tableFrag.appendChild(tr);
 
-    // Stacked card (mobile)
+    // Stacked card (mobile) — issues/notes shown immediately under the header
     const card = document.createElement("article");
     card.className =
       entry.status === STATUS.FORMAT_OK
@@ -294,14 +335,20 @@ function renderResults() {
     cardTop.appendChild(cardBadges);
     card.appendChild(cardTop);
 
-    const grid = document.createElement("div");
-    grid.className = invalidWithDecoded ? "card-grid is-muted" : "card-grid";
+    const cardDetails = document.createElement("div");
+    cardDetails.className = "card-details";
+    cardDetails.appendChild(createDetailsFragment(entry));
+    card.appendChild(cardDetails);
+
     if (invalidWithDecoded) {
       const hint = document.createElement("p");
       hint.className = "decoded-note card-decoded-note";
       hint.textContent = "Read from an invalid number";
       card.appendChild(hint);
     }
+
+    const grid = document.createElement("div");
+    grid.className = invalidWithDecoded ? "card-grid is-muted" : "card-grid";
     const meta = [
       ["Kind", entry.fields.kind],
       ["Listing", entry.fields.listingStatus],
@@ -324,19 +371,25 @@ function renderResults() {
     }
     card.appendChild(grid);
 
-    const cardDetails = document.createElement("div");
-    cardDetails.className = "card-details";
-    cardDetails.appendChild(createDetailsFragment(entry));
-    card.appendChild(cardDetails);
-
     cardsFrag.appendChild(card);
   }
 
   tbody.appendChild(tableFrag);
   cardsContainer.appendChild(cardsFrag);
+
+  const remaining = filtered.length - shown.length;
+  if (remaining > 0) {
+    paginationBar.hidden = false;
+    paginationText.textContent = `Showing ${fmt(shown.length)} of ${fmt(
+      filtered.length
+    )}`;
+    showMoreBtn.textContent = `Show ${fmt(Math.min(PAGE_SIZE, remaining))} more`;
+  } else {
+    paginationBar.hidden = true;
+  }
 }
 
-function runCheck() {
+function runCheck(shouldScroll = false) {
   const rawText = textarea.value;
   const result = checkBatch(rawText);
 
@@ -352,35 +405,44 @@ function runCheck() {
 
   lastResult = result;
   activeFilter = "all";
+  visibleLimit = PAGE_SIZE;
   renderResults();
 
   const { total, invalid, checkThis } = result.summary;
   const longCount = result.entries.filter((e) => e.raw.trim().length > 100).length;
   if (longCount > 0) {
     setMessage(
-      `Checked ${total} entries. ${longCount} very long line(s) were flagged without freezing the page.`
+      `Checked ${fmt(total)} entries. ${fmt(
+        longCount
+      )} very long line(s) were flagged without freezing the page.`
     );
   } else if (invalid === 0 && checkThis === 0) {
-    setMessage(`Checked ${total} entries — all match known formats.`);
+    setMessage(`Checked ${fmt(total)} entries — all match known formats.`);
   } else {
     setMessage(
-      `Checked ${total} entries: ${invalid} invalid, ${checkThis} to check.`
+      `Checked ${fmt(total)} entries: ${fmt(invalid)} invalid, ${fmt(
+        checkThis
+      )} to check.`
     );
+  }
+
+  if (shouldScroll) {
+    resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 }
 
-checkBtn.addEventListener("click", runCheck);
+checkBtn.addEventListener("click", () => runCheck(true));
 
 textarea.addEventListener("keydown", (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
     event.preventDefault();
-    runCheck();
+    runCheck(true);
   }
 });
 
 exampleBtn.addEventListener("click", () => {
   textarea.value = EXAMPLE_INPUT;
-  runCheck();
+  runCheck(false);
   textarea.focus();
 });
 
@@ -388,6 +450,7 @@ clearBtn.addEventListener("click", () => {
   textarea.value = "";
   lastResult = { entries: [], summary: null };
   activeFilter = "all";
+  visibleLimit = PAGE_SIZE;
   resultsSection.hidden = true;
   setMessage("Cleared. Paste new CINs or LLPINs when ready.");
   textarea.focus();
@@ -396,9 +459,21 @@ clearBtn.addEventListener("click", () => {
 for (const btn of summaryButtons) {
   btn.addEventListener("click", () => {
     activeFilter = btn.dataset.filter;
+    visibleLimit = PAGE_SIZE;
     renderResults();
   });
 }
+
+jumpInvalidBtn.addEventListener("click", () => {
+  activeFilter = "problems";
+  visibleLimit = PAGE_SIZE;
+  renderResults();
+});
+
+showMoreBtn.addEventListener("click", () => {
+  visibleLimit += PAGE_SIZE;
+  renderResults();
+});
 
 copyBtn.addEventListener("click", async () => {
   const entries = getFilteredEntries();
@@ -407,7 +482,7 @@ copyBtn.addEventListener("click", async () => {
   const text = toTsv(entries);
   try {
     await navigator.clipboard.writeText(text);
-    setMessage(`Copied ${entries.length} row(s) to clipboard.`);
+    setMessage(`Copied ${fmt(entries.length)} row(s) to clipboard.`);
   } catch {
     setMessage(
       "Could not copy automatically (clipboard permission blocked). Use Download CSV instead.",
@@ -430,5 +505,5 @@ csvBtn.addEventListener("click", () => {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  setMessage(`Downloaded CSV with ${entries.length} row(s).`);
+  setMessage(`Downloaded CSV with ${fmt(entries.length)} row(s).`);
 });
