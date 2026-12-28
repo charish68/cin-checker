@@ -1,0 +1,10 @@
+{
+  "name": "cin-checker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline, format-only CIN and LLPIN checker for Indian companies and LLPs.",
+  "scripts": {
+    "test": "node --test"
+  }
+}

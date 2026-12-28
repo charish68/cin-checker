@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CIN &amp; LLPIN Format Checker</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="brand">
+          <svg
+            class="brand-mark"
+            width="32"
+            height="32"
+            viewBox="0 0 32 32"
+            fill="none"
+            aria-hidden="true"
+          >
+            <rect width="32" height="32" rx="8" fill="#0F2942" />
+            <path
+              d="M9 16.5L13.5 21L23 11.5"
+              stroke="#FFFFFF"
+              stroke-width="2.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <div>
+            <h1 class="site-title">CIN &amp; LLPIN Format Checker</h1>
+            <p class="site-subtitle">
+              Check Indian Company Identification Numbers &amp; LLPINs in bulk
+            </p>
+          </div>
+        </div>
+        <span class="privacy-pill">
+          <span aria-hidden="true">&#128274;</span> Runs 100% in your browser
+        </span>
+      </div>
+    </header>
+
+    <main id="main-content" class="container main-content">
+      <section class="honesty-banner" aria-label="Important limitation">
+        <span class="honesty-icon" aria-hidden="true">&#9432;</span>
+        <p>
+          <strong>Format check only:</strong> This tool checks structure, codes,
+          and year. It <strong>cannot</strong> tell whether a company or LLP
+          actually exists or is active on MCA. Pasted data never leaves your
+          device.
+        </p>
+      </section>
+
+      <section class="panel input-panel" aria-labelledby="input-heading">
+        <div class="panel-head">
+          <h2 id="input-heading">Paste CINs or LLPINs</h2>
+          <span class="input-hint">
+            One per line, or paste from Excel (commas &amp; tabs supported)
+          </span>
+        </div>
+
+        <label class="sr-only" for="numbers-input">
+          CINs and LLPINs to check
+        </label>
+        <textarea
+          id="numbers-input"
+          class="numbers-input"
+          rows="7"
+          spellcheck="false"
+          autocomplete="off"
+          placeholder="L01631KA2010PTC096843&#10;U72900MH2020PTC123456&#10;AAA-1234"
+        ></textarea>
+
+        <div class="input-actions">
+          <button id="check-btn" type="button" class="btn btn-primary">
+            Check numbers
+          </button>
+          <button id="example-btn" type="button" class="btn btn-secondary">
+            Try an example
+          </button>
+          <button id="clear-btn" type="button" class="btn btn-ghost">
+            Clear
+          </button>
+        </div>
+
+        <p id="input-message" class="input-message" role="status" aria-live="polite"></p>
+        <p class="scope-note">
+          What this covers: standard Indian company CINs (21 characters) and
+          domestic LLPINs (like <code>AAA-1234</code>). It does not check
+          foreign LLP numbers or rare <code>NTC</code> company codes. A few
+          uncommon codes (<code>AN</code>, <code>FLC</code>, <code>GAP</code>,
+          <code>GAT</code>, <code>ULL</code>, <code>ULT</code>) are shown with
+          a reminder to double-check them on the MCA portal.
+        </p>
+      </section>
+
+      <section
+        id="results-section"
+        class="results-section"
+        aria-labelledby="results-heading"
+        hidden
+      >
+        <div class="panel summary-panel">
+          <div class="panel-head">
+            <h2 id="results-heading">Summary</h2>
+            <p class="summary-caption">
+              Duplicates are included in the status counts below.
+            </p>
+          </div>
+
+          <div class="summary-grid" role="group" aria-label="Filter by summary count">
+            <button
+              type="button"
+              class="summary-card is-active"
+              data-filter="all"
+              aria-pressed="true"
+            >
+              <span class="summary-value" id="count-total">0</span>
+              <span class="summary-label">Total</span>
+            </button>
+            <button
+              type="button"
+              class="summary-card card-ok"
+              data-filter="Format OK"
+              aria-pressed="false"
+            >
+              <span class="summary-value" id="count-ok">0</span>
+              <span class="summary-label">&#10003; Format OK</span>
+            </button>
+            <button
+              type="button"
+              class="summary-card card-check"
+              data-filter="Check this"
+              aria-pressed="false"
+            >
+              <span class="summary-value" id="count-check">0</span>
+              <span class="summary-label">&#9888; Check this</span>
+            </button>
+            <button
+              type="button"
+              class="summary-card card-invalid"
+              data-filter="Invalid"
+              aria-pressed="false"
+            >
+              <span class="summary-value" id="count-invalid">0</span>
+              <span class="summary-label">&#10005; Invalid</span>
+            </button>
+            <button
+              type="button"
+              class="summary-card card-dup"
+              data-filter="duplicates"
+              aria-pressed="false"
+            >
+              <span class="summary-value" id="count-duplicates">0</span>
+              <span class="summary-label">&#8855; Duplicates</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="filter-status" id="filter-status" aria-live="polite"></div>
+          <div class="export-actions">
+            <button id="copy-btn" type="button" class="btn btn-secondary btn-sm">
+              Copy results
+            </button>
+            <button id="csv-btn" type="button" class="btn btn-secondary btn-sm">
+              Download CSV
+            </button>
+          </div>
+        </div>
+
+        <div id="results-empty" class="panel empty-filter" hidden>
+          No entries match this filter. Select <strong>Total</strong> to see all
+          checked rows.
+        </div>
+
+        <!-- Desktop / Laptop Table -->
+        <div class="table-wrap" id="table-wrap">
+          <table class="results-table">
+            <thead>
+              <tr>
+                <th scope="col" class="col-line">#</th>
+                <th scope="col" class="col-input">Input</th>
+                <th scope="col" class="col-status">Status</th>
+                <th scope="col" class="col-kind">Kind</th>
+                <th scope="col" class="col-listing">Listing</th>
+                <th scope="col" class="col-state">State</th>
+                <th scope="col" class="col-year">Year</th>
+                <th scope="col" class="col-type">Type</th>
+                <th scope="col" class="col-details">Details / Issues</th>
+              </tr>
+            </thead>
+            <tbody id="results-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- Mobile Stacked Cards -->
+        <div class="cards-list" id="results-cards"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <p>
+          Checks CIN (21 characters) and LLPIN (<code>AAA-1234</code>) format
+          only. Always verify legal existence on the official MCA portal.
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>
